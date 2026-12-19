@@ -8,13 +8,13 @@ Status: Phase 0 (foundations). See [docs/PORTING_PLAN.md](docs/PORTING_PLAN.md) 
 
 | Path | What |
 |---|---|
-| `crates/sk_formats` | Readers for the legacy file formats (RES, RESX/SET, DBF, SPR, palettes, bitmaps) |
+| `crates/sk_formats` | Readers for the legacy file formats (RES, RESX/SET, DBF, SPR, palettes, bitmaps, saved games and scenarios) |
 | `crates/sk_data` | Typed game databases loaded from `STD.SET` |
 | `crates/sk_sim` | The deterministic simulation (faithful port of the C++ rules and AI) |
-| `crates/sk_assets` | `sk-assets` CLI: list and dump tables, write the asset inventory, export sprites to PNG |
+| `crates/sk_assets` | `sk-assets` CLI: list and dump tables, write the asset inventory, export sprites to PNG, inspect and diff saved games |
 | `reference/7kaa` | The original C++ source, used as the behaviour reference |
 | `reference/patches` | Instrumentation applied to the reference (traces and state snapshots) |
-| `scripts/` | Build and run the reference, set up game data |
+| `scripts/` | Build and run the reference, set up game data, generate the saved-game records from `OGF_REC.h` |
 | `docs/` | Plan, tracker, deviations log, asset inventory |
 
 ## Getting started
@@ -49,6 +49,22 @@ scripts/build-reference.sh
 
 ```bash
 scripts/run-reference.sh 1234 365 90 out/ref/seed-1234
+```
+
+Inspect a snapshot or scenario, or compare two snapshots field by field:
+
+```bash
+cargo run -p sk_assets -- save out/ref/seed-1234/IC_D00360.SAV
+```
+
+```bash
+cargo run -p sk_assets -- save-diff out/ref/seed-1234/IC_D00270.SAV out/ref/seed-1234/IC_D00360.SAV
+```
+
+The saved-game record types in `crates/sk_formats/src/gamefile/records.rs` are generated. After changing `OGF_REC.h`, rebuild the reference and regenerate them:
+
+```bash
+python3 scripts/gen-gf-records.py
 ```
 
 ## Licence

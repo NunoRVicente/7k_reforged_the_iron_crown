@@ -4,6 +4,8 @@
 //! - `dump <TABLE>`: print a table as tab-separated text
 //! - `inventory`: write docs/ASSET_INVENTORY.md (sprites, actions, frame counts)
 //! - `export-sprites <OUT>`: write every sprite frame as PNG, plus a nation-colour mask
+//! - `save <FILE>...`: summarise saved games and scenarios, or print every field with `--fields`
+//! - `save-diff <A> <B>`: print the fields that differ between two saved games
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
@@ -11,6 +13,7 @@ use std::path::PathBuf;
 
 mod export;
 mod inventory;
+mod save;
 
 #[derive(Parser)]
 #[command(about = "Inspect and export legacy Seven Kingdoms assets")]
@@ -35,6 +38,25 @@ enum Cmd {
     },
     /// Export every sprite frame to PNG (RGBA) plus a team-colour mask PNG.
     ExportSprites { out: PathBuf },
+    /// Summarise saved games or scenarios (*.SAV, *.SCN, *.TUT).
+    Save {
+        #[arg(required = true)]
+        files: Vec<PathBuf>,
+        /// Print every field as `path = value`.
+        #[arg(long)]
+        fields: bool,
+        /// With --fields: only paths containing this text.
+        #[arg(long)]
+        grep: Option<String>,
+    },
+    /// Print the fields that differ between two saved games. Exits with 1 when they differ.
+    SaveDiff {
+        a: PathBuf,
+        b: PathBuf,
+        /// Print at most this many differences.
+        #[arg(long, default_value_t = 50)]
+        limit: usize,
+    },
 }
 
 fn main() -> Result<()> {
@@ -78,6 +100,12 @@ fn main() -> Result<()> {
         }
         Cmd::Inventory { out } => inventory::write(&game, &out)?,
         Cmd::ExportSprites { out } => export::sprites(&game, &out)?,
+        Cmd::Save { files, fields, grep } => save::show(&game, &files, fields, grep.as_deref())?,
+        Cmd::SaveDiff { a, b, limit } => {
+            if save::diff(&game, &a, &b, limit)? > 0 {
+                std::process::exit(1);
+            }
+        }
     }
     Ok(())
 }

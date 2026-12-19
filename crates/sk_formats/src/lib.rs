@@ -8,11 +8,13 @@
 //! | dBase III table (inside `STD.SET`) | [`dbf`] | `ODB.cpp` `Database`, `tools/dbf.pm` |
 //! | 256-colour palette (`PAL_*.RES`, `*.COL`) | [`palette`] | `OVGA.cpp` `Vga::load_pal` |
 //! | Raw and RLE bitmaps (`*.ICN`, sprite frames) | [`bitmap`] | `imgfun/generic/IB_*.cpp` |
+//! | Saved games and scenarios (`*.SAV`, `*.SCN`) | [`gamefile`] | `OGFILE*.cpp`, `OGF_REC.h` |
 //!
 //! All multi-byte integers are little-endian, as written by the original x86 build.
 
 pub mod bitmap;
 pub mod dbf;
+pub mod gamefile;
 pub mod palette;
 pub mod res;
 pub mod resdb;

@@ -6,6 +6,7 @@
 use sk_formats::{dbf::Dbf, palette::Palette, resdb::ResDb, resx::ResxArchive};
 use std::path::{Path, PathBuf};
 
+pub mod save;
 pub mod sprite;
 
 #[derive(Debug, thiserror::Error)]

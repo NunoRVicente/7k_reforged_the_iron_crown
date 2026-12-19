@@ -219,12 +219,12 @@ Layers: `sim` = deterministic simulation, port faithfully. `sim-ai` = AI, part o
 | M7 | sim | `OTORNADO.cpp` | 401 | sk_sim::nature (+ client visuals) | Object Tornado | todo |
 | M7 | sim | `OWEATHER.cpp` | 534 | sk_sim::nature (+ client visuals) | class Weather | todo |
 | M7 | sim | `OW_FIRE.cpp` | 325 | sk_sim::nature (+ client visuals) | World class function related to spreading of fire | todo |
-| M8 | save | `OGFILE.cpp` | 501 | sk_sim::save + sk_formats::legacy_save | Object Game file, save game and restore game | todo |
-| M8 | save | `OGFILE2.cpp` | 1,649 | sk_sim::save + sk_formats::legacy_save | Object Game file, save game and restore game, part 2 | todo |
-| M8 | save | `OGFILE3.cpp` | 2,360 | sk_sim::save + sk_formats::legacy_save | Object Game file, save game and restore game, part 3 | todo |
-| M8 | save | `OGFILEA.cpp` | 1,049 | sk_sim::save + sk_formats::legacy_save | Game File Array / UI. | todo |
-| M8 | save | `OGF_REC.cpp` | 3,413 | sk_sim::save + sk_formats::legacy_save | Read and write records to file and their objects | todo |
-| M8 | save | `OGF_V1.cpp` | 387 | sk_sim::save + sk_formats::legacy_save | Old Class structures for save game conversion | todo |
+| M8 | save | `OGFILE.cpp` | 501 | sk_sim::save + sk_formats::gamefile | Object Game file, save game and restore game | wip (layout read: sk_formats::gamefile::read_header; save/load logic todo) |
+| M8 | save | `OGFILE2.cpp` | 1,649 | sk_sim::save + sk_formats::gamefile | Object Game file, save game and restore game, part 2 | wip (layout read: sk_formats::gamefile::read_save, sections 1–9 and 101–111) |
+| M8 | save | `OGFILE3.cpp` | 2,360 | sk_sim::save + sk_formats::gamefile | Object Game file, save game and restore game, part 3 | wip (layout read: sk_formats::gamefile::read_save, sections 201–216) |
+| M8 | save | `OGFILEA.cpp` | 1,049 | sk_sim::save + sk_formats::gamefile | Game File Array / UI. | todo |
+| M8 | save | `OGF_REC.cpp` | 3,413 | sk_sim::save + sk_formats::gamefile | Read and write records to file and their objects | wip (GF records generated: sk_formats::gamefile::records; record ↔ object mapping todo) |
+| M8 | save | `OGF_V1.cpp` | 387 | sk_sim::save + sk_formats::gamefile | Old Class structures for save game conversion | wip (version 1 records readable; convert_to_version_2 todo) |
 | P2 | client | `OGRPSEL.cpp` | 170 | sk_client::input (selection, orders -> Command) |  | todo |
 | P2 | client | `OMUSIC.cpp` | 299 | sk_client::audio | music | todo |
 | P2 | client | `OPOWER.cpp` | 2,318 | sk_client::input (selection, orders -> Command) | Object Power | todo |
