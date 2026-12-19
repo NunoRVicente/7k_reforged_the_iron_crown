@@ -1,0 +1,28 @@
+# Determinism guard for the simulation (see CLAUDE.md, porting rule 6).
+# std transcendental functions call the platform libm, whose results differ between OSes: use the `libm` crate.
+disallowed-methods = [
+  { path = "f32::sin", reason = "platform-dependent; use libm::sinf" },
+  { path = "f32::cos", reason = "platform-dependent; use libm::cosf" },
+  { path = "f32::tan", reason = "platform-dependent; use libm::tanf" },
+  { path = "f32::atan2", reason = "platform-dependent; use libm::atan2f" },
+  { path = "f32::exp", reason = "platform-dependent; use libm::expf" },
+  { path = "f32::ln", reason = "platform-dependent; use libm::logf" },
+  { path = "f32::powf", reason = "platform-dependent; use libm::powf" },
+  { path = "f32::mul_add", reason = "fused multiply-add changes rounding" },
+  { path = "f64::sin", reason = "platform-dependent; use libm::sin" },
+  { path = "f64::cos", reason = "platform-dependent; use libm::cos" },
+  { path = "f64::tan", reason = "platform-dependent; use libm::tan" },
+  { path = "f64::atan2", reason = "platform-dependent; use libm::atan2" },
+  { path = "f64::exp", reason = "platform-dependent; use libm::exp" },
+  { path = "f64::ln", reason = "platform-dependent; use libm::log" },
+  { path = "f64::powf", reason = "platform-dependent; use libm::pow" },
+  { path = "f64::mul_add", reason = "fused multiply-add changes rounding" },
+  { path = "std::collections::HashMap::iter", reason = "iteration order is random; use Vec, BTreeMap or IndexMap" },
+  { path = "std::collections::HashSet::iter", reason = "iteration order is random; use Vec, BTreeSet or IndexSet" },
+  { path = "std::time::Instant::now", reason = "the simulation must not read time" },
+  { path = "std::time::SystemTime::now", reason = "the simulation must not read time" },
+]
+disallowed-types = [
+  { path = "std::collections::HashMap", reason = "iteration order is random; use Vec, BTreeMap or IndexMap" },
+  { path = "std::collections::HashSet", reason = "iteration order is random; use Vec, BTreeSet or IndexSet" },
+]

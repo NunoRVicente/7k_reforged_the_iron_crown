@@ -1,0 +1,90 @@
+Seven Kingdoms: Ancient Adversaries
+-----------------------------------
+
+Release version 2.15.7
+Project website: www.7kfans.com
+Downloads and source repo: sourceforge.net/projects/skfans
+==> Please update your links to sourceforge <==
+
+This is a GPL release of the Seven Kingdoms: Ancient Adversaries thanks to
+Enlight Software which granted the ability to license the game under a
+free and open source license in 2009. See the file "COPYING" for the
+details of the license. We are indebted to Enlight for making the 7kfans
+project possible and giving a new chance to build a community for fans
+of the game.
+
+Summary of changes from 2.15.6 to 2.15.7
+---------
+* Allowed the scenario settings to persist across save and load
+* Fixed unit skill potential to persist, and not continually be randomized
+* Fixed some in-game statistics
+* Tried again to fix mouse sticky/scrolling issues
+* Fixed issues with skills being reset when entering buildings
+* Improved caravan/caraval trade stop code
+* Fixed some game file bugs
+* Extended game file and synchronization code to support extensions to the game
+* Improved some graphic drawing
+* Fixed a problem with unit pathing to board ships
+* Fixed poor ai logic that cause the ai to always accept a trade treaty
+* Improved detection of the likely target nation of an attack
+* Removed a bug causing a fake earthquake
+* Removed a possible accidental disclosure of the presence of spies
+* Added support for a hotkey to center on the selected unit
+* Added support to make numeric keys configurable
+* Fixed poor ai logic concerning building weapons
+* Fixed poor ai logic concerning hiring spies
+* Fixed an error occuring sometimes when a town turns independent
+* Fixed an error when the ai attacking an unit that enters a building
+* Fixed an error occuring sometimes on recruiting the last pop of a town
+* Fixed a pathing issue
+* Improved ai management of firms
+* Improved ai in managing town capture operations
+* Corrected utilization of base towns, typically an ai concept
+* Improved ai to avoid more cases of accepting treaties of large rivals
+* Fixed an issue selecting invisible units
+* Fixed an issue that caused the ai to duplicate fort build actions
+* Fixed more sea based ai actions
+* Fixed ai to check skill of workers in managements actions
+* Fixed ai to prioritize higher skilled generals in management actions
+* Fixed ai to prioritize higher combat level soldiers in management actions
+* Corrected more instances where the ai incorrect targets itself
+* Fixed issue that allowed resigning ships with units in ships
+* Added advanced options for news notifications
+* Added support for ctrl button in hotkey mapping
+* Fixed memory issue in multiplayer
+* Improved mouse wheel scrolling
+* Allow screenshots of in-game menu, to easily record map seed
+* Added hotkey support to cancel build or settle (typically right mouse button)
+* Increased the max file limit of screenshots
+* Improved manual, added cover
+* Fixed difficulty calculation
+* Fixed crash when clicking on a player market with version 1 scenarios
+* Fixed attack detection
+* Fixed some ai capture code
+* Improved multi-language support
+* Increased the speed of the 9th speed level
+
+
+System Requirements
+---------
+
+Supported operating systems
+* Windows
+* Linux
+
+Supported architectures for multiplayer
+* x86 compatible processor
+
+
+Launching the game
+---------
+
+The game is run with the executable file 7kaa.exe or 7kaa. If you have used
+an installer, you may have a shortcut provided to launch the executable.
+
+The Linux package provided by the team is experimental and the libraries
+used are typically found on most distributions. If the game doesn't run,
+please report 7kfans forum and provide the name of the distribution to
+seek feedback on whether the game will work so we can track what
+distributions are supported.
+

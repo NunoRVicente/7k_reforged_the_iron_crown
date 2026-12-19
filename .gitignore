@@ -1,0 +1,8 @@
+/target
+.DS_Store
+# Legacy game data is GPL but large: keep it out of git, fetch with scripts/setup-reference.sh
+/reference/7kaa/data/
+/reference/7kaa/doc/*
+!/reference/7kaa/doc/src/
+/reference/build-*/
+/out/

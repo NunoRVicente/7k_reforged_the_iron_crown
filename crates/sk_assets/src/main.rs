@@ -1,0 +1,83 @@
+//! `sk-assets`: inspect and export the legacy 7kaa data.
+//!
+//! - `tables`: list the DBF tables in STD.SET with their fields and record counts
+//! - `dump <TABLE>`: print a table as tab-separated text
+//! - `inventory`: write docs/ASSET_INVENTORY.md (sprites, actions, frame counts)
+//! - `export-sprites <OUT>`: write every sprite frame as PNG, plus a nation-colour mask
+
+use anyhow::{Context, Result};
+use clap::{Parser, Subcommand};
+use std::path::PathBuf;
+
+mod export;
+mod inventory;
+
+#[derive(Parser)]
+#[command(about = "Inspect and export legacy Seven Kingdoms assets")]
+struct Cli {
+    /// The 7kaa data folder (contains RESOURCE/, SPRITE/…). Defaults to $SK_DATA_DIR, then reference/7kaa/data.
+    #[arg(long, global = true)]
+    data: Option<PathBuf>,
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// List the tables inside STD.SET.
+    Tables,
+    /// Print one table as tab-separated text.
+    Dump { table: String },
+    /// Write a Markdown inventory of sprites, actions and frames.
+    Inventory {
+        #[arg(long, default_value = "docs/ASSET_INVENTORY.md")]
+        out: PathBuf,
+    },
+    /// Export every sprite frame to PNG (RGBA) plus a team-colour mask PNG.
+    ExportSprites { out: PathBuf },
+}
+
+fn main() -> Result<()> {
+    let cli = Cli::parse();
+    let data = cli
+        .data
+        .or_else(|| std::env::var_os("SK_DATA_DIR").map(PathBuf::from))
+        .unwrap_or_else(|| PathBuf::from("reference/7kaa/data"));
+    let game = sk_data::LegacyData::open(&data).with_context(|| format!("opening game data at {}", data.display()))?;
+
+    match cli.cmd {
+        Cmd::Tables => {
+            for (name, db) in game.tables()? {
+                let fields: Vec<String> = db
+                    .fields()
+                    .iter()
+                    .map(|f| format!("{}({}{})", f.name, f.kind, f.len))
+                    .collect();
+                println!("{name:<9} {:>6} records  {}", db.len(), fields.join(" "));
+            }
+        }
+        Cmd::Dump { table } => {
+            let db = game.table(&table)?;
+            let names: Vec<&str> = db.fields().iter().map(|f| f.name.as_str()).collect();
+            println!("#\t{}", names.join("\t"));
+            for (i, rec) in db.records().enumerate() {
+                let vals: Vec<String> = db
+                    .fields()
+                    .iter()
+                    .map(|f| {
+                        let raw = rec.raw(&f.name).unwrap_or_default();
+                        if raw.iter().all(|b| b.is_ascii_graphic() || *b == b' ') {
+                            sk_formats::dbf::rtrim_fld(raw)
+                        } else {
+                            format!("0x{}", raw.iter().rev().map(|b| format!("{b:02x}")).collect::<String>())
+                        }
+                    })
+                    .collect();
+                println!("{}\t{}", i + 1, vals.join("\t"));
+            }
+        }
+        Cmd::Inventory { out } => inventory::write(&game, &out)?,
+        Cmd::ExportSprites { out } => export::sprites(&game, &out)?,
+    }
+    Ok(())
+}

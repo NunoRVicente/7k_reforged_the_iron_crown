@@ -1,0 +1,11 @@
+[package]
+name = "sk_sim"
+description = "Deterministic Seven Kingdoms simulation (faithful port of the 7kaa rules and AI)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

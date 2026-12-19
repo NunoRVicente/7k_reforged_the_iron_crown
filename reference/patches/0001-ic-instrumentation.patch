@@ -1,0 +1,105 @@
+--- a/src/OSYS2.cpp	2025-05-24 00:34:18
++++ b/src/OSYS2.cpp	2026-12-19 15:32:21
+@@ -113,6 +113,73 @@
+ //--------- End of function Sys::detect ---------//
+ 
+ 
++
++//----------- Iron Crown reference instrumentation -----------//
++//
++// Enabled only by environment variables, so normal play is unchanged:
++//   IC_TRACE=<file>        one line per simulation frame: frame, date, random
++//                          seed, object counts, nation cash/food as exact hex floats
++//   IC_SAVE_EVERY=<days>   save the full game state (the game's own field-by-field
++//                          writer) every N game days, as IC_D<days>.SAV in the config dir
++//   IC_MAX_DAYS=<days>     exit after N game days
++//
++#include <OGFILE.h>
++#include <cstdio>
++#include <cstdlib>
++
++static void ic_after_frame()
++{
++	static int initFlag = 0;
++	static FILE* traceFile = NULL;
++	static long saveEvery = 0, maxDays = 0;
++
++	if( !initFlag )
++	{
++		initFlag = 1;
++		const char* s;
++		if( (s = getenv("IC_TRACE")) )     traceFile = fopen(s, "w");
++		if( (s = getenv("IC_SAVE_EVERY")) ) saveEvery = atol(s);
++		if( (s = getenv("IC_MAX_DAYS")) )   maxDays = atol(s);
++	}
++
++	if( traceFile )
++	{
++		fprintf(traceFile, "f=%u d=%04d-%02d-%02d dfc=%d seed=%d u=%d f=%d t=%d n=%d",
++			sys.frame_count, info.game_year, info.game_month, info.game_day, sys.day_frame_count,
++			(int) misc.get_random_seed(), unit_array.size(), firm_array.size(), town_array.size(), nation_array.size());
++
++		for( int i=1 ; i<=nation_array.size() ; i++ )
++		{
++			if( nation_array.is_deleted(i) )
++				continue;
++			fprintf(traceFile, " n%d=%a/%a", i, (double) nation_array[i]->cash, (double) nation_array[i]->food);
++		}
++		fputc('\n', traceFile);
++		if( sys.day_frame_count==0 )
++			fflush(traceFile);
++	}
++
++	if( sys.day_frame_count != 0 )		// day boundaries only below
++		return;
++
++	long elapsedDays = info.game_date - info.game_start_date;
++
++	if( saveEvery > 0 && elapsedDays > 0 && elapsedDays % saveEvery == 0 )
++	{
++		char fileName[32];
++		snprintf(fileName, sizeof(fileName), "IC_D%05ld.SAV", elapsedDays);
++		game_file.save_game(fileName);
++	}
++
++	if( maxDays > 0 && elapsedDays >= maxDays )
++	{
++		if( traceFile )
++			fflush(traceFile);
++		sys.signal_exit_flag = 1;
++	}
++}
++//----------- End of Iron Crown reference instrumentation -----------//
++
+ //-------- Begin of function Sys::process --------//
+ //
+ void Sys::process()
+@@ -250,6 +317,8 @@
+ 		disp_frame();
+ 	misc.unlock_seed();
+ 	LOG_MSG("end sys.disp_frame");
++
++	ic_after_frame();	// Iron Crown reference instrumentation
+ 	LOG_MSG(misc.get_random_seed() );
+ 
+ 	//-----------------------------------------//
+--- a/src/OGFILE.cpp	2025-05-24 23:52:52
++++ b/src/OGFILE.cpp	2026-12-19 15:32:21
+@@ -433,13 +433,13 @@
+ {
+ 	class_size = sizeof(GameFileHeader);
+ 
+-	Nation* playerNation = ~nation_array;
++	Nation* playerNation = nation_array.player_recno ? ~nation_array : NULL;	// Iron Crown: all-AI demo games have no player nation
+ 
+-	strncpy( player_name, playerNation->king_name(), HUMAN_NAME_LEN );
++	strncpy( player_name, playerNation ? playerNation->king_name() : "", HUMAN_NAME_LEN );
+ 	player_name[HUMAN_NAME_LEN] = '\0';
+ 
+-	race_id      = playerNation->race_id;
+-	nation_color = playerNation->nation_color;
++	race_id      = playerNation ? playerNation->race_id : 0;
++	nation_color = playerNation ? playerNation->nation_color : 0;
+ 	terrain_set  = config.terrain_set;
+ 
+ 	game_date    = info.game_date;

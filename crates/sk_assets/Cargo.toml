@@ -1,0 +1,22 @@
+[package]
+name = "sk_assets"
+description = "Command-line tool: inspect and export legacy 7kaa assets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "sk-assets"
+path = "src/main.rs"
+
+[dependencies]
+sk_formats.workspace = true
+sk_data.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+image.workspace = true
+serde.workspace = true
+ron.workspace = true
+
+[lints]
+workspace = true

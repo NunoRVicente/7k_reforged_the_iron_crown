@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      # Real-data tests skip themselves when the legacy data folder is absent.
+      - run: cargo test --workspace
+      - name: sk_sim must not depend on Bevy or randomness crates
+        shell: bash
+        run: |
+          if cargo tree -p sk_sim --edges normal | grep -E '^\S*.*\b(bevy|rand)\b'; then
+            echo "sk_sim gained a forbidden dependency"; exit 1
+          fi

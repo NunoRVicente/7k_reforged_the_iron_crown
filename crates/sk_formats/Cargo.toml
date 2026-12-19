@@ -1,0 +1,12 @@
+[package]
+name = "sk_formats"
+description = "Readers for Seven Kingdoms: Ancient Adversaries legacy file formats"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+[lints]
+workspace = true
