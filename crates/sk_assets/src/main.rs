@@ -4,6 +4,7 @@
 //! - `dump <TABLE>`: print a table as tab-separated text
 //! - `inventory`: write docs/ASSET_INVENTORY.md (sprites, actions, frame counts)
 //! - `export-sprites <OUT>`: write every sprite frame as PNG, plus a nation-colour mask
+//! - `db [RES]`: print the typed game databases (or one, such as `unit_res`) as RON
 //! - `save <FILE>...`: summarise saved games and scenarios, or print every field with `--fields`
 //! - `save-diff <A> <B>`: print the fields that differ between two saved games
 
@@ -11,6 +12,7 @@ use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
+mod db;
 mod export;
 mod inventory;
 mod save;
@@ -38,6 +40,14 @@ enum Cmd {
     },
     /// Export every sprite frame to PNG (RGBA) plus a team-colour mask PNG.
     ExportSprites { out: PathBuf },
+    /// Print the game databases as `Game::init` loads them, as RON. Name one (`unit_res`, `firm_res`…) to
+    /// print only it.
+    Db {
+        res: Option<String>,
+        /// `config.terrain_set` (1–3).
+        #[arg(long, default_value_t = sk_data::game_db::DEFAULT_TERRAIN_SET)]
+        terrain_set: u8,
+    },
     /// Summarise saved games or scenarios (*.SAV, *.SCN, *.TUT).
     Save {
         #[arg(required = true)]
@@ -100,6 +110,7 @@ fn main() -> Result<()> {
         }
         Cmd::Inventory { out } => inventory::write(&game, &out)?,
         Cmd::ExportSprites { out } => export::sprites(&game, &out)?,
+        Cmd::Db { res, terrain_set } => db::show(&game, terrain_set, res.as_deref())?,
         Cmd::Save { files, fields, grep } => save::show(&game, &files, fields, grep.as_deref())?,
         Cmd::SaveDiff { a, b, limit } => {
             if save::diff(&game, &a, &b, limit)? > 0 {

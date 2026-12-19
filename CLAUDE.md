@@ -45,7 +45,8 @@ C++ reference source: `reference/7kaa` (until it is vendored: `~/Downloads/7kaa-
 
 - Rust 2024 edition, stable toolchain. `thiserror` in libraries, `anyhow` only in binaries.
 - Tests sit next to the code. Golden files go in `tests/golden/`.
-- `crates/sk_formats/src/gamefile/records.rs` is generated from `OGF_REC.h` by `scripts/gen-gf-records.py`. Do not edit it by hand.
+- `crates/sk_formats/src/gamefile/records.rs` is generated from `OGF_REC.h` by `scripts/gen-gf-records.py`, and `crates/sk_data/src/db_records.rs` from the `*Rec` structs by `scripts/gen-db-records.py`. Do not edit them by hand.
+- `sk_data` loaders read a `*Rec` field at its C++ offset with the length the C++ passes (`misc.atoi(rec->f, LEN)` becomes `rec.atoi(f, LEN)`), and store it in the C++ field's integer width.
 - To compare simulation state with the reference, read its snapshots with `sk_formats::gamefile` and walk the fields with `Visit`.
 - Licence: GPL-3.0-or-later (see LICENSE). Every new asset gets a line in `assets/LICENSES.md`.
 - Commit messages: imperative mood, prefixed with the crate (`sk_sim: port OF_MINE.cpp FirmMine`).

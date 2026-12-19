@@ -1,6 +1,11 @@
 //! The game data a saved game's layout depends on ([`SaveSchema`]), and loading saved games with it.
 
-use crate::{DataError, LegacyData, Result, fmt_err, read};
+use crate::db_records::{race_rec, sprite_rec};
+use crate::god::GodRes;
+use crate::monster::MonsterRes;
+use crate::race::RACE_DB;
+use crate::unit::UnitRes;
+use crate::{LegacyData, Result, fmt_err, read};
 use sk_formats::gamefile::{BulletClass, SaveGame, SaveSchema, UnitClass, read_save};
 use std::path::Path;
 
@@ -11,70 +16,41 @@ const UNIT_VESSEL: usize = 14;
 const UNIT_GALLEON: usize = 17;
 
 impl LegacyData {
-    /// The schema for [`read_save`], from the `RACE`, `UNIT`, `MONSTER`, `GOD` and `SPRITE` tables.
+    /// The schema for [`read_save`], from the unit, monster, god, race and sprite tables as the game loads them.
     pub fn save_schema(&self) -> Result<SaveSchema> {
-        let race_count = self.table("RACE")?.len();
-        let unit = self.table("UNIT")?;
-        let unit_info_count = unit.len();
-        let e = |source| DataError::Format {
-            context: "save schema".into(),
-            source,
-        };
-
-        // UnitRes::load_info(): solider_id is set on the unit that a vehicle unit's VEHUNIT_ID names.
-        let mut has_solider = vec![false; unit_info_count];
-        for rec in unit.records() {
-            let vehicle_unit_id = rec.int("VEHUNIT_ID").map_err(e)?;
-            if vehicle_unit_id > 0
-                && let Some(s) = has_solider.get_mut(vehicle_unit_id as usize - 1)
-            {
-                *s = true;
-            }
-        }
-        // MonsterRes::load_monster_info(): unit_res[monsterInfo->unit_id]->is_monster = 1.
-        let mut is_monster = vec![false; unit_info_count];
-        for rec in self.table("MONSTER")?.records() {
-            if let Some(m) = usize::try_from(rec.int("UNITID").map_err(e)? - 1)
-                .ok()
-                .and_then(|i| is_monster.get_mut(i))
-            {
-                *m = true;
-            }
-        }
-        // GodRes::is_god_unit().
-        let god_units = self
-            .table("GOD")?
-            .records()
-            .map(|r| r.int("UNIT_ID").map(|v| v as usize))
-            .collect::<std::result::Result<Vec<_>, _>>()
-            .map_err(e)?;
+        let mut unit_res = UnitRes::init(self)?;
+        MonsterRes::init(self, &mut unit_res)?;
+        let god_res = GodRes::init(self)?;
+        let race_count = self.open_db(RACE_DB, race_rec::REC)?.rec_count();
+        let unit_info_count = unit_res.unit_info_array.len();
 
         // port of OUNITA.cpp: UnitArray::unit_class_size()
-        let unit_classes = (1..=unit_info_count)
-            .map(|unit_id| match unit_id {
+        let unit_classes = unit_res
+            .unit_info_array
+            .iter()
+            .map(|u| match u.unit_id as usize {
                 UNIT_CARAVAN => UnitClass::Caravan,
                 UNIT_VESSEL..=UNIT_GALLEON => UnitClass::Marine,
                 UNIT_EXPLOSIVE_CART => UnitClass::ExpCart,
-                _ if is_monster[unit_id - 1] => UnitClass::Monster,
-                _ if has_solider[unit_id - 1] => UnitClass::Vehicle,
-                _ if god_units.contains(&unit_id) => UnitClass::God,
+                _ if u.is_monster != 0 => UnitClass::Monster,
+                _ if u.solider_id != 0 => UnitClass::Vehicle,
+                // GodRes::is_god_unit()
+                _ if god_res.god_info_array.iter().any(|g| g.unit_id as i16 == u.unit_id) => UnitClass::God,
                 _ => UnitClass::Plain,
             })
             .collect();
 
         // port of OBULLETA.cpp: BulletArray::bullet_class_size()
-        let bullet_classes = self
-            .table("SPRITE")?
-            .records()
-            .map(|r| {
-                Ok(match r.char("SUB_TYPE")? {
+        let sprites = self.open_db("SPRITE", sprite_rec::REC)?;
+        let bullet_classes = (1..=sprites.rec_count())
+            .map(|i| {
+                Ok(match sprites.read(i)?.ch(sprite_rec::sprite_sub_type)? {
                     b'P' => BulletClass::Projectile,
                     b'H' => BulletClass::Homing,
                     _ => BulletClass::Plain,
                 })
             })
-            .collect::<sk_formats::Result<_>>()
-            .map_err(e)?;
+            .collect::<Result<_>>()?;
 
         Ok(SaveSchema {
             race_count,

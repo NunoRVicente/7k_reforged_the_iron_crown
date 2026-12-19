@@ -1,13 +1,34 @@
 //! Typed game databases, loaded from the legacy `RESOURCE/STD.SET` and friends.
 //!
-//! [`LegacyData`] opens a 7kaa data folder. Typed records (one module per C++ `*RES.cpp` loader) are added
-//! as the simulation port needs them; each documents the C++ struct it mirrors.
+//! [`LegacyData`] opens a 7kaa data folder. [`GameDb`] loads every database in `Game::init` order, with one
+//! module per C++ `*RES.cpp` loader; each documents the C++ functions and structs it mirrors. Loaders read
+//! the fields of the C++ `*Rec` structs at the offsets in [`db_records`] (see [`rec`]).
 
 use sk_formats::{dbf::Dbf, palette::Palette, resdb::ResDb, resx::ResxArchive};
 use std::path::{Path, PathBuf};
 
+pub mod db_records;
+pub mod firm;
+pub mod firm_die;
+pub mod game_db;
+pub mod god;
+pub mod hill;
+pub mod monster;
+pub mod plant;
+pub mod race;
+pub mod raw;
+pub mod rec;
+pub mod rock;
 pub mod save;
+pub mod snow;
+pub mod sound;
 pub mod sprite;
+pub mod tech;
+pub mod terrain;
+pub mod town;
+pub mod unit;
+
+pub use game_db::GameDb;
 
 #[derive(Debug, thiserror::Error)]
 pub enum DataError {
@@ -18,6 +39,8 @@ pub enum DataError {
         context: String,
         source: sk_formats::FormatError,
     },
+    #[error("{table}: {detail}")]
+    Table { table: String, detail: String },
 }
 
 pub type Result<T> = std::result::Result<T, DataError>;
@@ -50,6 +73,32 @@ impl LegacyData {
     pub fn table(&self, name: &str) -> Result<Dbf> {
         let bytes = self.std_set.get(name).map_err(fmt_err("STD.SET"))?;
         Dbf::parse(bytes.to_vec()).map_err(fmt_err(format!("table {name}")))
+    }
+
+    /// A table from STD.SET read through a `*Rec` struct, as `game_set.open_db(name)`.
+    pub fn open_db(&self, name: &str, rec: rec::RecDef) -> Result<rec::Table> {
+        rec::Table::new(name, self.table(name)?, rec)
+    }
+
+    /// A standalone DBF file in `RESOURCE/`, as `Database(DIR_RES name, 1)`.
+    pub fn open_res_db(&self, file_name: &str, rec: rec::RecDef) -> Result<rec::Table> {
+        let dbf = Dbf::parse(self.resource(file_name)?).map_err(fmt_err(file_name.to_string()))?;
+        rec::Table::new(file_name, dbf, rec)
+    }
+
+    /// The bytes of `RESOURCE/<file_name>`.
+    pub fn resource(&self, file_name: &str) -> Result<Vec<u8>> {
+        read(&self.root.join("RESOURCE").join(file_name))
+    }
+
+    /// An `I_*.RES` bitmap file, as `ResourceDb::init_imported`.
+    pub fn resource_db(&self, file_name: &str) -> Result<ResDb> {
+        Ok(ResDb::new(self.resource(file_name)?))
+    }
+
+    /// A named resource file (`ResourceIdx`), such as `I_TECH.RES`.
+    pub fn resource_idx(&self, file_name: &str) -> Result<ResxArchive> {
+        ResxArchive::parse(self.resource(file_name)?).map_err(fmt_err(file_name.to_string()))
     }
 
     pub fn tables(&self) -> Result<Vec<(String, Dbf)>> {

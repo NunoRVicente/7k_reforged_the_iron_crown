@@ -31,22 +31,22 @@ Layers: `sim` = deterministic simulation, port faithfully. `sim-ai` = AI, part o
 
 | Milestone | Layer | C++ file | Lines | Rust target | Original description | Status |
 |---|---|---|---:|---|---|---|
-| P0 | data | `OFIRMRES.cpp` | 620 | sk_data | Firm material resource object | todo |
-| P0 | data | `OGODRES.cpp` | 237 | sk_data | God resource class | todo |
-| P0 | data | `OHILLRES.cpp` | 368 | sk_data | Hill resource object | todo |
-| P0 | data | `OMONSRES.cpp` | 337 | sk_data | Monster resource class | todo |
-| P0 | data | `OPLANT.cpp` | 451 | sk_data | Plant resource object | todo |
-| P0 | data | `ORACERES.cpp` | 484 | sk_data | Race resource object | todo |
-| P0 | data | `ORAWRES.cpp` | 295 | sk_data | Raw material resource object | todo |
-| P0 | data | `OROCKRES.cpp` | 683 | sk_data | rock resource | todo |
+| P0 | data | `OFIRMRES.cpp` | 620 | sk_data | Firm material resource object | wip: loaders ported (sk_data::firm); FirmInfo runtime helpers (can_build, link status, nation counts) go to sk_sim |
+| P0 | data | `OGODRES.cpp` | 237 | sk_data | God resource class | wip: loader ported (sk_data::god); GodInfo runtime (invoke, nation_know) goes to sk_sim |
+| P0 | data | `OHILLRES.cpp` | 368 | sk_data | Hill resource object | wip: loader ported (sk_data::hill); locate/scan (map generation) and drawing to do |
+| P0 | data | `OMONSRES.cpp` | 337 | sk_data | Monster resource class | wip: loader ported (sk_data::monster); monster generation goes to sk_sim |
+| P0 | data | `OPLANT.cpp` | 451 | sk_data | Plant resource object | wip: loaders ported (sk_data::plant); scan (map generation) and drawing to do |
+| P0 | data | `ORACERES.cpp` | 484 | sk_data | Race resource object | wip: loaders ported (sk_data::race); name allocation and race helpers go to sk_sim |
+| P0 | data | `ORAWRES.cpp` | 295 | sk_data | Raw material resource object | wip: loader ported (sk_data::raw); supply-firm lists (next_day) go to sk_sim |
+| P0 | data | `OROCKRES.cpp` | 683 | sk_data | rock resource | wip: loaders ported (sk_data::rock); search/locate/choose_next and drawing to do |
 | P0 | data | `OSFRMRES.cpp` | 111 | sk_data | Object Sprite Frame Resource | wip: tables loaded (sk_data::sprite) |
-| P0 | data | `OSNOWRES.cpp` | 243 | sk_data | Snow Resource | todo |
-| P0 | data | `OSPRTRES.cpp` | 400 | sk_data | Object Sprite resource | wip: tables loaded (sk_data::sprite) |
-| P0 | data | `OTECHRES.cpp` | 439 | sk_data | Tech class | todo |
-| P0 | data | `OTERRAIN.cpp` | 966 | sk_data | Terrain resource object | todo |
-| P0 | data | `OTOWNRES.cpp` | 488 | sk_data | Town resource object | todo |
-| P0 | data | `OUNITRES.cpp` | 535 | sk_data | Object Sprite Frame Resource | todo |
-| P0 | data | `OWALLRES.cpp` | 356 | sk_data | Wall resource object | todo |
+| P0 | data | `OSNOWRES.cpp` | 243 | sk_data | Snow Resource | wip: loader ported (sk_data::snow); rand_root and drawing to do |
+| P0 | data | `OSPRTRES.cpp` | 400 | sk_data | Object Sprite resource | wip: tables and sub-sprites loaded (sk_data::sprite) |
+| P0 | data | `OTECHRES.cpp` | 439 | sk_data | Tech class | wip: loaders ported (sk_data::tech); research progress and tech levels go to sk_sim |
+| P0 | data | `OTERRAIN.cpp` | 966 | sk_data | Terrain resource object | wip: loaders and scan ported (sk_data::terrain); pattern scan, height helpers and drawing to do |
+| P0 | data | `OTOWNRES.cpp` | 488 | sk_data | Town resource object | wip: loaders ported (sk_data::town); scan_build and town-name allocation go to sk_sim |
+| P0 | data | `OUNITRES.cpp` | 535 | sk_data | Object Sprite Frame Resource | wip: loaders ported (sk_data::unit); nation counts and mobile_type_to_mask go to sk_sim |
+| P0 | data | `OWALLRES.cpp` | 356 | sk_data | Wall resource object | n/a: wall_res is never initialised in 2.15.7 (Game::init does not call it) |
 | P0 | formats | `LocaleRes.cpp` | 285 | sk_formats | Locale Resources | todo |
 | P0 | formats | `ODB.cpp` | 178 | sk_formats | Object Database handling, it read DBF files | ported (sk_formats::dbf) |
 | P0 | formats | `OGAMESET.cpp` | 201 | sk_formats | Object Game Set | ported (sk_data::LegacyData::table) |
@@ -147,7 +147,7 @@ Layers: `sim` = deterministic simulation, port faithfully. `sim-ai` = AI, part o
 | M4 | sim | `OB_HOMIN.cpp` | 231 | sk_sim::combat | BulletHoming, Homing bullet | todo |
 | M4 | sim | `OB_PROJ.cpp` | 158 | sk_sim::combat | header file for Projectile | todo |
 | M4 | sim | `OEFFECT.cpp` | 142 | sk_sim::combat | effect array | todo |
-| M4 | sim | `OFIRMDIE.cpp` | 451 | sk_sim::combat | destruting firm | todo |
+| M4 | sim | `OFIRMDIE.cpp` | 451 | sk_sim::combat | destruting firm | wip: FirmDieRes loaders ported (sk_data::firm_die); FirmDie/FirmDieArray to do |
 | M4 | sim | `OREBEL.cpp` | 1,131 | sk_sim::combat | Object Rebel | todo |
 | M4 | sim | `OUNITAAT.cpp` | 2,002 | sk_sim::combat | Object UnitArray - part 2 | todo |
 | M4 | sim | `OUNITAC.cpp` | 1,685 | sk_sim::combat | Object Unit misc. actions excluding attacking and moving fun | todo |
@@ -229,7 +229,7 @@ Layers: `sim` = deterministic simulation, port faithfully. `sim-ai` = AI, part o
 | P2 | client | `OMUSIC.cpp` | 299 | sk_client::audio | music | todo |
 | P2 | client | `OPOWER.cpp` | 2,318 | sk_client::input (selection, orders -> Command) | Object Power | todo |
 | P2 | client | `OSE.cpp` | 534 | sk_client::audio | Sound Effect Controller | todo |
-| P2 | client | `OSERES.cpp` | 511 | sk_client::audio | Sound resource | todo |
+| P2 | client | `OSERES.cpp` | 511 | sk_client::audio | Sound resource | wip: SERes::load_info ported (sk_data::sound); sort_info, build_index and playback to do |
 | P2 | client | `OVOLUME.cpp` | 107 | sk_client::audio | volume unit type | todo |
 | P2 | client | `OW_SOUND.cpp` | 57 | sk_client::audio | Ambient Sound Functions | todo |
 | P2-P3 | client | `OANLINE.cpp` | 524 | sk_client::render / ui (re-designed, not ported) | animated line | todo |

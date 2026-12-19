@@ -1,6 +1,8 @@
-//! Sprite tables: `SPRITE`, `SACTION`, `SFRAME`. Mirrors `OSPRTRES.h` (`SpriteRec`, `SpriteActionRec`) and
-//! `OSFRMRES.h` (`SpriteFrameRec`). Record numbers stay 1-based, as the game indexes them.
+//! Sprite tables: `SPRITE`, `SACTION`, `SFRAME`, `SUB_SPR`. Mirrors `OSPRTRES.h` (`SpriteRec`,
+//! `SpriteActionRec`, `SubSpriteRec`) and `OSFRMRES.h` (`SpriteFrameRec`). Record numbers stay 1-based, as the
+//! game indexes them.
 
+use crate::db_records::sub_sprite_rec as ssr;
 use crate::{LegacyData, Result, fmt_err};
 use serde::Serialize;
 
@@ -23,6 +25,18 @@ pub struct SpriteInfo {
     /// 1-based record number in `SACTION` of the first action.
     pub first_action: usize,
     pub action_count: usize,
+    /// `sub_sprite_info`: 0-based index of the first sub-sprite in [`SpriteTables::sub_sprites`].
+    pub sub_sprite_info: Option<usize>,
+    pub sub_sprite_count: i32,
+}
+
+/// `struct SubSpriteInfo`: a sprite drawn as part of another (`SUB_SPR`).
+#[derive(Debug, Clone, Serialize)]
+pub struct SubSpriteInfo {
+    /// 1-based `SPRITE` record of the sub-sprite.
+    pub sprite_id: i16,
+    pub offset_x: i16,
+    pub offset_y: i16,
 }
 
 /// One `SACTION` record (`SpriteActionRec`): an action in one direction.
@@ -52,10 +66,12 @@ pub struct SpriteFrame {
     pub bitmap_ptr: u32,
 }
 
+#[derive(Serialize)]
 pub struct SpriteTables {
     pub sprites: Vec<SpriteInfo>,
     pub actions: Vec<SpriteAction>,
     pub frames: Vec<SpriteFrame>,
+    pub sub_sprites: Vec<SubSpriteInfo>,
 }
 
 fn yes(c: u8) -> bool {
@@ -85,6 +101,8 @@ impl SpriteTables {
                     remap_bitmap: yes(r.char("REMAP_BMP")?),
                     first_action: r.int("FIRSTACT")? as usize,
                     action_count: r.int("ACTCOUNT")? as usize,
+                    sub_sprite_info: None,
+                    sub_sprite_count: 0,
                 })
             })
             .collect::<sk_formats::Result<Vec<_>>>()
@@ -103,6 +121,8 @@ impl SpriteTables {
             })
             .collect::<sk_formats::Result<Vec<_>>>()
             .map_err(e("SACTION"))?;
+        let mut sprites = sprites;
+        let sub_sprites = load_sub_sprite_info(data, &mut sprites)?;
         let frames = data
             .table("SFRAME")?
             .records()
@@ -125,6 +145,7 @@ impl SpriteTables {
             sprites,
             actions,
             frames,
+            sub_sprites,
         })
     }
 
@@ -141,4 +162,27 @@ impl SpriteTables {
         let end = (start + action.frame_count).min(self.frames.len());
         &self.frames[start..end]
     }
+}
+
+// port of OSPRTRES.cpp: SpriteRes::load_sub_sprite_info()
+fn load_sub_sprite_info(data: &LegacyData, sprites: &mut [SpriteInfo]) -> Result<Vec<SubSpriteInfo>> {
+    let db = data.open_db("SUB_SPR", ssr::REC)?;
+    let mut out = Vec::with_capacity(db.rec_count());
+    for i in 0..db.rec_count() {
+        let r = db.read(i + 1)?;
+        let info = SubSpriteInfo {
+            sprite_id: r.atoi(ssr::sub_sprite_id, ssr::RECNO_LEN)? as i16,
+            offset_x: r.atoi(ssr::offset_x, ssr::OFFSET_LEN)? as i16,
+            offset_y: r.atoi(ssr::offset_y, ssr::OFFSET_LEN)? as i16,
+        };
+        crate::rec::at(sprites, info.sprite_id as i32, "SPRITE")?;
+        let sub_no = r.atoi(ssr::sub_no, ssr::SUB_NO_LEN)?;
+        let parent = crate::rec::at_mut(sprites, r.atoi(ssr::sprite_id, ssr::RECNO_LEN)?, "SPRITE")?;
+        if sub_no == 1 {
+            parent.sub_sprite_info = Some(i);
+        }
+        parent.sub_sprite_count = sub_no;
+        out.push(info);
+    }
+    Ok(out)
 }

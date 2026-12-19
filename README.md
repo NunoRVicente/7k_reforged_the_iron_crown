@@ -9,9 +9,9 @@ Status: Phase 0 (foundations). See [docs/PORTING_PLAN.md](docs/PORTING_PLAN.md) 
 | Path | What |
 |---|---|
 | `crates/sk_formats` | Readers for the legacy file formats (RES, RESX/SET, DBF, SPR, palettes, bitmaps, saved games and scenarios) |
-| `crates/sk_data` | Typed game databases loaded from `STD.SET` |
+| `crates/sk_data` | Typed game databases (`GameDb`), loaded from `STD.SET` and `RESOURCE/*.RES` as the game loads them |
 | `crates/sk_sim` | The deterministic simulation (faithful port of the C++ rules and AI) |
-| `crates/sk_assets` | `sk-assets` CLI: list and dump tables, write the asset inventory, export sprites to PNG, inspect and diff saved games |
+| `crates/sk_assets` | `sk-assets` CLI: list and dump tables, print the typed databases, write the asset inventory, export sprites to PNG, inspect and diff saved games |
 | `reference/7kaa` | The original C++ source, used as the behaviour reference |
 | `reference/patches` | Instrumentation applied to the reference (traces and state snapshots) |
 | `scripts/` | Build and run the reference, set up game data, generate the saved-game records from `OGF_REC.h` |
@@ -61,10 +61,20 @@ cargo run -p sk_assets -- save out/ref/seed-1234/IC_D00360.SAV
 cargo run -p sk_assets -- save-diff out/ref/seed-1234/IC_D00270.SAV out/ref/seed-1234/IC_D00360.SAV
 ```
 
-The saved-game record types in `crates/sk_formats/src/gamefile/records.rs` are generated. After changing `OGF_REC.h`, rebuild the reference and regenerate them:
+Print the typed game databases (all of them, or one such as `unit_res` or `firm_res`) as RON:
+
+```bash
+cargo run -p sk_assets -- db firm_res
+```
+
+Two files are generated from the C++ headers, using sizes and offsets measured by the compiler: the saved-game records in `crates/sk_formats/src/gamefile/records.rs` (from `OGF_REC.h`) and the database record layouts in `crates/sk_data/src/db_records.rs` (from the `*Rec` structs). After changing those headers, rebuild the reference and regenerate them:
 
 ```bash
 python3 scripts/gen-gf-records.py
+```
+
+```bash
+python3 scripts/gen-db-records.py
 ```
 
 ## Licence
